@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Absensi SDK Reo 3</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 20px; background-color: #f4f4f9; }
+        h1 { color: #2c3e50; }
+        #reader { width: 100%; max-width: 500px; margin: 0 auto; border: 2px solid #333; border-radius: 10px; }
+        #result { margin-top: 20px; font-weight: bold; font-size: 1.2em; color: green; }
+        .btn { padding: 10px 20px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; margin-top: 10px;}
+    </style>
+</head>
+<body>
+
+    <h1>Absensi Siswa SDK Reo 3</h1>
+    <div id="reader"></div>
+    <div id="result">Silakan scan QR Code Siswa</div>
+    
+    <audio id="beep" src="https://www.soundjay.com/button/beep-07.wav"></audio>
+
+    <script>
+        // GANTI LINK DI BAWAH INI DENGAN URL APPS SCRIPT ANDA DARI LANGKAH 2
+        const scriptURL = 'PASTE_URL_APPS_SCRIPT_DISINI';
+
+        function onScanSuccess(decodedText, decodedResult) {
+            // Mainkan suara beep
+            document.getElementById('beep').play();
+            
+            // Tampilkan pesan proses
+            document.getElementById('result').innerText = "Memproses: " + decodedText + "...";
+            document.getElementById('result').style.color = "orange";
+
+            // Kirim data ke Google Sheets
+            let formData = new FormData();
+            formData.append('id', decodedText); // Asumsi QR Code isinya NIS Siswa
+            
+            fetch(scriptURL, { method: 'POST', body: formData})
+                .then(response => {
+                    document.getElementById('result').innerText = "Berhasil Absen: " + decodedText;
+                    document.getElementById('result').style.color = "green";
+                    
+                    // Jeda sebentar sebelum scan berikutnya (agar tidak double scan)
+                    html5QrcodeScanner.pause();
+                    setTimeout(() => { html5QrcodeScanner.resume(); }, 3000);
+                })
+                .catch(error => {
+                    document.getElementById('result').innerText = "Gagal koneksi!";
+                    document.getElementById('result').style.color = "red";
+                    console.error('Error!', error.message);
+                });
+        }
+
+        function onScanFailure(error) {
+            // Biarkan kosong agar tidak spam log console
+        }
+
+        let html5QrcodeScanner = new Html5QrcodeScanner(
+            "reader", 
+            { fps: 10, qrbox: {width: 250, height: 250} },
+            /* verbose= */ false);
+            
+        html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+    </script>
+
+</body>
+</html>
